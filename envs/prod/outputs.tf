@@ -1,0 +1,11 @@
+output "vanta_role_arn" { value = module.vanta.role_arn }
+output "app_url" { value = module.app.app_url }
+output "ecr_repository_url" { value = module.app.ecr_repository_url }
+output "ecs_cluster" { value = module.app.cluster_name }
+output "ecs_service" { value = module.app.service_name }
+output "ecs_task_family" { value = module.app.task_family }
+output "github_plan_role_arn" { value = module.github_oidc.plan_role_arn }
+output "github_apply_role_arn" { value = module.github_oidc.apply_role_arn }
+output "github_deploy_role_arn" { value = module.github_oidc.deploy_role_arn }
+output "audit_log_bucket" { value = module.security_baseline.log_bucket }
+output "db_endpoint" { value = module.data.address }

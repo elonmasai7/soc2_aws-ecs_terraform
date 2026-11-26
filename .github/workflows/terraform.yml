@@ -1,0 +1,64 @@
+# CC8.1 change management: PR -> review -> automated checks -> plan -> approved apply.
+name: terraform
+on:
+  pull_request:
+    paths: ["**.tf", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+permissions:
+  id-token: write # OIDC to AWS: no long-lived keys anywhere
+  contents: read
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  TF_DIR: envs/prod
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.10.5" }
+      - run: terraform fmt -check -recursive
+      - run: terraform -chdir=$TF_DIR init -backend=false -input=false
+      - run: terraform -chdir=$TF_DIR validate
+      - name: IaC security scan (fails on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+  plan:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.10.5" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          aws-region: eu-west-1
+      - run: terraform -chdir=$TF_DIR init -input=false
+      - run: terraform -chdir=$TF_DIR plan -input=false -lock-timeout=5m -no-color
+        env:
+          TF_VAR_vanta_external_id: ${{ secrets.VANTA_EXTERNAL_ID }}
+  apply:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: prod # configure required reviewers on this environment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.10.5" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: eu-west-1
+      - run: terraform -chdir=$TF_DIR init -input=false
+      - run: terraform -chdir=$TF_DIR apply -input=false -auto-approve -lock-timeout=5m
+        env:
+          TF_VAR_vanta_external_id: ${{ secrets.VANTA_EXTERNAL_ID }}

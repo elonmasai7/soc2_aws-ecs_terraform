@@ -1,0 +1,11 @@
+name              = "acme"
+owner_email       = "platform@example.com"
+alert_email       = "security-alerts@example.com"
+domain_name       = "app.example.com"
+hosted_zone_name  = "example.com"
+github_org        = "your-org"
+infra_repo        = "infra-aws"
+app_repo          = "app"
+state_bucket_name = "acme-tfstate-prod"                # bootstrap output
+state_kms_key_arn = "arn:aws:kms:eu-west-1:111122223333:key/..." # bootstrap output
+# vanta_external_id: pass via env, never commit:  export TF_VAR_vanta_external_id=...

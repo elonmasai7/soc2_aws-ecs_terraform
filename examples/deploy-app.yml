@@ -1,0 +1,52 @@
+# Lives in the APPLICATION repo (.github/workflows/deploy.yml).
+# build -> scan image -> push immutable SHA tag -> render task def -> rolling deploy w/ auto-rollback
+name: build-and-deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: eu-west-1
+  ECR_REPO: acme-prod        # = module.app ecr name
+  ECS_CLUSTER: acme-prod
+  ECS_SERVICE: acme-prod
+  TASK_FAMILY: acme-prod
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod        # required reviewers = deploy approval evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.APP_DEPLOY_ROLE_ARN }}   # output github_deploy_role_arn
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build
+        run: docker build -t "${{ steps.ecr.outputs.registry }}/$ECR_REPO:${{ github.sha }}" .
+      - name: Scan image (block HIGH/CRITICAL with a fix available)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Push
+        run: docker push "${{ steps.ecr.outputs.registry }}/$ECR_REPO:${{ github.sha }}"
+      - name: Fetch current task definition
+        run: aws ecs describe-task-definition --task-definition "$TASK_FAMILY" --query taskDefinition > task-def.json
+      - id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-def.json
+          container-name: app
+          image: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true

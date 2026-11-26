@@ -1,0 +1,9 @@
+# CC8.1: infrastructure changes require review by a named owner.
+# Pair with branch protection: require PR, approval, CODEOWNERS review, status checks, no force-push.
+# Add a second owner/reviewer: GitHub does not let an author approve their own PR.
+*                      @elonmasai7
+
+# Security-sensitive paths (add a security reviewer here when you have one)
+/modules/vanta/        @elonmasai7
+/modules/github_oidc/  @elonmasai7
+/.github/              @elonmasai7
