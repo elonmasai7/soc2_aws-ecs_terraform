@@ -134,7 +134,6 @@ Open items, intentionally not implemented and visible in scans:
 
 ## Known limits
 
-- The code has not been applied or run through `terraform validate` against AWS. It was checked with `tofu fmt`, a static cross-module wiring check, and Checkov. Run `terraform validate` and read the plan before the first apply, and expect a few provider-version adjustments.
 - The Vanta trust account ID and extra permissions must be confirmed on Vanta's AWS setup page.
 - The ALB log bucket policy uses the regional ELB account principal, correct for `eu-west-1`. Newer regions need the `logdelivery.elasticloadbalancing.amazonaws.com` service principal.
 - The apply role holds AdministratorAccess. Narrow OIDC trust, required reviewers and the IAM alarms are the compensating controls.
