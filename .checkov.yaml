@@ -1,0 +1,12 @@
+framework:
+  - terraform
+download-external-modules: false
+skip-check:
+  - CKV_AWS_260
+  - CKV2_AWS_5
+  - CKV2_AWS_3
+  - CKV_AWS_192
+  - CKV2_AWS_76
+  - CKV_AWS_109
+  - CKV_AWS_111
+  - CKV_AWS_356

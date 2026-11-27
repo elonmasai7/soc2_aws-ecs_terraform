@@ -1,0 +1,17 @@
+misconfigurations:
+  - id: AVD-AWS-0053
+    paths:
+      - modules/application/load_balancer.tf
+    statement: Internet-facing by design. Protected by WAF, a TLS 1.3 policy and an HTTPS redirect.
+  - id: AVD-AWS-0107
+    paths:
+      - environments/prod/security_groups.tf
+    statement: Only the load balancer accepts public traffic, on ports 443 and 80, the latter solely to redirect.
+  - id: AVD-AWS-0104
+    paths:
+      - environments/prod/security_groups.tf
+    statement: Containers egress over HTTPS only. AWS APIs use VPC endpoints and the remainder uses NAT for third-party APIs.
+  - id: AVD-AWS-0132
+    paths:
+      - modules/secure_bucket/main.tf
+    statement: The ALB access log bucket uses SSE-S3 because load balancer log delivery does not support customer-managed keys.
